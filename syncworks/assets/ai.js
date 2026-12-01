@@ -322,11 +322,18 @@
     + '.swai-msg.in{opacity:1;transform:none}'
     + '.swai-msg.u{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}'
     + '.swai-msg.a{align-self:flex-start;background:var(--g01);color:var(--ink);border-bottom-left-radius:4px}'
-    + '.swai-think{align-self:flex-start;display:flex;gap:5px;padding:14px 16px;background:var(--g01);border-radius:14px;border-bottom-left-radius:4px}'
-    + '.swai-think i{width:6px;height:6px;border-radius:50%;background:var(--g05);animation:swaib 1s infinite}'
-    + '.swai-think i:nth-child(2){animation-delay:.16s}.swai-think i:nth-child(3){animation-delay:.32s}'
-    + '.swai-think .lb{font-size:10.5px;color:var(--g06);margin-left:6px;align-self:center;white-space:nowrap}'
-    + '@keyframes swaib{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}'
+    /* 답변 대기 — 단계 문구(왼쪽)·경과 시간(오른쪽)·답변이 들어올 자리의 막대 3줄 (화면 스켈레톤과 같은 모양) */
+    + '.swai-wait{align-self:flex-start;width:270px;max-width:86%;box-sizing:border-box;background:var(--g01);border-radius:14px;border-bottom-left-radius:4px;padding:12px 14px}'
+    + '.swai-wait .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;font-size:12px;line-height:1.5;color:var(--g08)}'
+    + '.swai-wait .sec{flex:none;font-size:11px;color:var(--g05);white-space:nowrap;font-variant-numeric:tabular-nums}'
+    + '.swai-wait .ln{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-bottom:2px}'
+    + '.swai-wait .ln i,.swai-brief .skl b{display:block;height:9px;border-radius:2px;animation:swaiw 2s linear infinite;'
+    + 'background:linear-gradient(100deg,color-mix(in srgb,var(--ink) 10%,transparent) 38%,color-mix(in srgb,var(--ink) 4%,transparent) 50%,color-mix(in srgb,var(--ink) 10%,transparent) 62%) 0 0/200% 100%}'
+    + '.swai-wait .ln i:nth-child(2){width:86%}.swai-wait .ln i:nth-child(3){width:58%}'
+    + '.swai-brief .br.sk{cursor:default}.swai-brief .br.sk:hover{background:none}.swai-brief .br.sk>i{background:var(--g03)}'
+    + '.swai-brief .skl{flex:1;display:flex;flex-direction:column;gap:8px;padding:5px 0}.swai-brief .skl b:last-child{width:62%}'
+    + '@keyframes swaiw{from{background-position:100% 0}to{background-position:-100% 0}}'
+    + '@media (prefers-reduced-motion:reduce){.swai-wait .ln i,.swai-brief .skl b{animation:none}}'
     + '.swai-tbl{align-self:flex-start;width:86%;border:1px solid var(--g02);border-radius:10px;overflow:hidden;font-size:11.5px;'
     + 'opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}'
     + '.swai-tbl.in{opacity:1;transform:none}'
@@ -411,16 +418,31 @@
     brief.className = 'swai-brief';
     var _d = new Date(), _wd = ['일','월','화','수','목','금','토'][_d.getDay()];
     brief.innerHTML = '<div class="bt">오늘의 브리핑 — ' + (_d.getMonth()+1) + '/' + _d.getDate() + '(' + _wd + ')<span class="bdg2">AI</span></div>';
-    [['var(--pos-fill)', '어제 매출 6,138천원 — 일 목표 104.5% 달성, 당월 누적 95.6%', 'dashboard.html'],
+    var BRIEF = [['var(--pos-fill)', '어제 매출 6,138천원 — 일 목표 104.5% 달성, 당월 누적 95.6%', 'dashboard.html'],
      ['var(--orange)', '냉장센터 B 온도 상승 추세 — 21:30 상한 도달 예상', 'temperature.html'],
      ['var(--neg)', '소비기한 D-3 1건(두부 300g) 우선 출고 지정 · 발주 승인 2일째 대기', 'expiry.html']
-    ].forEach(function (r) {
-      var d = document.createElement('div');
-      d.className = 'br';
-      d.innerHTML = '<i style="background:' + r[0] + '"></i><span>' + r[1] + '</span>';
-      d.addEventListener('click', function () { location.href = r[2]; });
-      brief.appendChild(d);
-    });
+    ];
+    function briefRows() {
+      brief.querySelectorAll('.br').forEach(function (x) { x.remove(); });
+      BRIEF.forEach(function (r) {
+        var d = document.createElement('div');
+        d.className = 'br';
+        d.innerHTML = '<i style="background:' + r[0] + '"></i><span>' + r[1] + '</span>';
+        d.addEventListener('click', function () { location.href = r[2]; });
+        brief.appendChild(d);
+      });
+    }
+    /* 패널이 붙는 과정 — 브리핑은 막대로 먼저 자리를 잡고 0.9초 뒤 내용이 들어온다 */
+    if (REDUCE) briefRows();
+    else {
+      BRIEF.forEach(function () {
+        var d = document.createElement('div');
+        d.className = 'br sk';
+        d.innerHTML = '<i></i><span class="skl"><b></b><b></b></span>';
+        brief.appendChild(d);
+      });
+      setTimeout(briefRows, 900);
+    }
     body.appendChild(brief);
     var hello = document.createElement('div');
     hello.className = 'swai-hello';
@@ -478,16 +500,22 @@
     addIn(u);
 
     var think = document.createElement('div');
-    think.className = 'swai-think';
-    var heavy = isHeavy(s);
-    think.innerHTML = '<i></i><i></i><i></i>' + (heavy ? '<span class="lb">여러 테이블 조회 중…</span>' : '');
+    think.className = 'swai-wait';
+    think.setAttribute('role', 'status');
+    var heavy = isHeavy(s), total = thinkMs(s), t0w = Date.now();
+    think.innerHTML = '<div class="hd"><span class="st">질문을 해석하고 있어요</span><span class="sec">0초</span></div>'
+      + '<div class="ln" aria-hidden="true"><i></i><i></i><i></i></div>';
     setTimeout(function () { panel.querySelector('.swai-body').appendChild(think); scrollEnd(); }, 350);
-    if (heavy) setTimeout(function () {
-      var lb = think.querySelector('.lb');
-      if (lb) lb.textContent = '결과 집계 중…';
-    }, 1450);
+    /* 단계 문구 — 0.7초부터 조회, 끝나기 0.6초 전부터 정리. 짧은 질문은 앞 단계만 지나간다 */
+    var wiv = setInterval(function () {
+      var e = Date.now() - t0w;
+      think.querySelector('.st').textContent = e > Math.max(1500, total - 600) ? '결과를 정리하고 있어요'
+        : e > 700 ? (heavy ? '여러 테이블을 조회하고 있어요' : '데이터를 조회하고 있어요') : '질문을 해석하고 있어요';
+      think.querySelector('.sec').textContent = Math.floor(e / 1000) + '초';
+    }, 100);
 
     setTimeout(function () {
+      clearInterval(wiv);
       think.remove();
       if (!s.a) {                 /* 빈 답변 — 말풍선 없이 추천 칩만 다시 */
         busy = false;
@@ -570,7 +598,7 @@
           if (thenCb) thenCb();
         }, wait + 300);
       }
-    }, thinkMs(s));
+    }, total);
   }
 
   function open() {
