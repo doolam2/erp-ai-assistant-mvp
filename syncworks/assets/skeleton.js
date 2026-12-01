@@ -2,7 +2,7 @@
    틀(GNB·LNB·페이지 제목·카드 이름·패널 제목·표 머리·범례·월 눈금)은 그대로 두고, 값이 들어올 자리만 막대로 바꾼다.
    막대는 값과 같은 칸 안에 그려 칸 크기가 변하지 않으므로, 내용이 도착해도 화면이 밀리지 않는다.
 
-   화면에 들어올 때 1.4초 / 법인·연도 필터를 바꿀 때 0.9초 / L 키 = 다시 재생
+   화면에 들어올 때 1.4초 / 법인·연도 필터를 바꿀 때 0.9초 / L 키 또는 페이지 제목 누르기 = 다시 재생
    ?state=loading 으로 고정, ?state=slow 는 10초 넘었을 때의 안내 문구까지(캡처·검토용).
    다른 스크립트(motion.js·demo.js)는 고치지 않았다. */
 (function () {
@@ -34,6 +34,8 @@
     + '.sk-on .combo::before{opacity:.75}'
     + '.sk-on .panel svg:not(.line){clip-path:inset(calc(50% - 5px) 0 round 5px)}'
     + '.sk-on .panel svg:not(.line)>*{visibility:hidden}'
+    /* 아이폰 사파리는 fixed 배경을 제대로 그리지 못하므로 막대마다 따로 흐르게 한다 */
+    + '@supports (-webkit-touch-callout:none){.sk-on *,.sk-on *::before,.sk-on *::after{background-attachment:scroll !important}}'
     + '.sk-note{font-size:12px;font-weight:500;color:var(--g08)}'
     + '@media (prefers-reduced-motion:reduce){.sk-on *,.sk-on *::before,.sk-on *::after{animation:none !important}}';
   var st = document.createElement('style');
@@ -102,6 +104,9 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'l' || e.key === 'L') run(1400);
   });
+  /* 키보드가 없는 기기(아이폰 등) — 페이지 제목을 누르면 다시 재생 */
+  var h1 = main.querySelector('.page-head h1');
+  if (h1) h1.addEventListener('click', function () { run(1400); });
   window.swskel = { run: run };
 
   /* 진입 */
